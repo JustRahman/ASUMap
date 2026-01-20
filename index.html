@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ASU Campus Map</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="header-top">
+                    <div class="logo">
+                        <div class="logo-icon" id="logo-icon"></div>
+                        <div>
+                            <h1>ASU Map</h1>
+                            <p class="subtitle">Campus Navigator</p>
+                        </div>
+                    </div>
+                    <button id="dark-mode-toggle" class="icon-btn" title="Toggle dark mode">
+                        <span class="icon-light" id="moon-icon"></span>
+                        <span class="icon-dark" id="sun-icon"></span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="sidebar-content">
+                <!-- My Location -->
+                <div class="location-section">
+                    <button id="my-location-btn" class="location-btn">
+                        <span id="nav-icon" class="btn-icon"></span>
+                        <span>Find My Location</span>
+                    </button>
+                    <div id="location-status" class="location-status"></div>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="quick-actions">
+                    <button id="study-finder-btn" class="quick-action-btn">
+                        <span id="study-icon"></span>
+                        <span>Find Study Spot</span>
+                    </button>
+                    <button id="schedule-btn" class="quick-action-btn">
+                        <span id="calendar-icon"></span>
+                        <span>My Schedule</span>
+                    </button>
+                </div>
+
+                <!-- Search -->
+                <div class="search-container">
+                    <div class="search-input-wrapper">
+                        <span class="search-icon" id="search-icon"></span>
+                        <input type="text" id="search" placeholder="Search buildings, departments..." autocomplete="off">
+                    </div>
+                    <div id="search-results" class="search-results"></div>
+                </div>
+
+                <!-- Filter Dropdowns -->
+                <div class="filter-section">
+                    <!-- Campus Dropdown -->
+                    <div class="dropdown" id="campus-dropdown">
+                        <button class="dropdown-trigger" id="campus-trigger">
+                            <div class="dropdown-label">
+                                <span id="campus-dropdown-icon" class="dropdown-icon"></span>
+                                <span>Campus</span>
+                            </div>
+                            <div class="dropdown-value">
+                                <span id="campus-selected">All Campuses</span>
+                                <span id="campus-chevron" class="chevron"></span>
+                            </div>
+                        </button>
+                        <div class="dropdown-menu" id="campus-menu">
+                            <button class="dropdown-item active" data-campus="all">
+                                <span class="item-check" id="check-all"></span>
+                                <span>All Campuses</span>
+                            </button>
+                            <button class="dropdown-item" data-campus="tempe">
+                                <span class="item-check"></span>
+                                <span>Tempe</span>
+                            </button>
+                            <button class="dropdown-item" data-campus="downtown">
+                                <span class="item-check"></span>
+                                <span>Downtown Phoenix</span>
+                            </button>
+                            <button class="dropdown-item" data-campus="poly">
+                                <span class="item-check"></span>
+                                <span>Polytechnic</span>
+                            </button>
+                            <button class="dropdown-item" data-campus="west">
+                                <span class="item-check"></span>
+                                <span>West</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Building Type Dropdown -->
+                    <div class="dropdown" id="type-dropdown">
+                        <button class="dropdown-trigger" id="type-trigger">
+                            <div class="dropdown-label">
+                                <span id="type-dropdown-icon" class="dropdown-icon"></span>
+                                <span>Building Type</span>
+                            </div>
+                            <div class="dropdown-value">
+                                <span id="type-selected">All Types</span>
+                                <span id="type-chevron" class="chevron"></span>
+                            </div>
+                        </button>
+                        <div class="dropdown-menu" id="type-menu"></div>
+                    </div>
+                </div>
+
+                <!-- Favorites -->
+                <div class="favorites-section" id="favorites-section">
+                    <div class="section-header">
+                        <div class="section-title">
+                            <span id="fav-section-icon"></span>
+                            <span>Favorites</span>
+                        </div>
+                        <button id="clear-favorites" class="text-btn">Clear</button>
+                    </div>
+                    <div id="favorites-list" class="favorites-list"></div>
+                </div>
+
+                <!-- Building List -->
+                <div class="building-list">
+                    <div class="section-header">
+                        <div class="section-title">
+                            <span id="building-section-icon"></span>
+                            <span>Buildings</span>
+                        </div>
+                        <span id="building-count" class="count-badge">0</span>
+                    </div>
+                    <div id="buildings" class="buildings-container"></div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Sidebar Toggle Button -->
+        <button class="sidebar-toggle" id="sidebar-toggle" title="Toggle sidebar">
+            <span id="toggle-icon"></span>
+        </button>
+
+        <!-- Map -->
+        <main class="map-container">
+            <div id="map"></div>
+
+            <!-- Route Info Bar -->
+            <div id="route-bar" class="route-bar hidden">
+                <div class="route-info">
+                    <div class="route-stat">
+                        <span id="footprints-icon"></span>
+                        <span id="route-time">0 min</span>
+                    </div>
+                    <div class="route-stat">
+                        <span id="ruler-icon"></span>
+                        <span id="route-distance">0 m</span>
+                    </div>
+                </div>
+                <button id="clear-route" class="route-clear-btn">
+                    <span id="clear-route-icon"></span>
+                    <span>Clear</span>
+                </button>
+            </div>
+
+            <!-- Info Panel -->
+            <div id="info-panel" class="info-panel hidden">
+                <div class="panel-header">
+                    <button class="panel-btn" id="favorite-btn" title="Add to favorites">
+                        <span id="fav-btn-icon"></span>
+                    </button>
+                    <button class="panel-btn" id="close-panel">
+                        <span id="close-icon"></span>
+                    </button>
+                </div>
+
+                <div class="panel-content">
+                    <div class="building-badge" id="info-category">
+                        <span id="category-badge-icon"></span>
+                        <span id="category-badge-text">Academic</span>
+                    </div>
+
+                    <h2 id="info-name">Building Name</h2>
+                    <div class="building-code" id="info-code">CODE</div>
+
+                    <div class="info-section">
+                        <div class="info-item">
+                            <span id="address-icon" class="info-icon"></span>
+                            <span id="info-address">Address</span>
+                        </div>
+                        <div class="info-item">
+                            <span id="hours-icon" class="info-icon"></span>
+                            <span id="info-hours">Hours</span>
+                        </div>
+                        <div class="info-item busyness-item" id="busyness-row">
+                            <span id="busyness-icon" class="info-icon"></span>
+                            <div class="busyness-info">
+                                <div class="busyness-top">
+                                    <span class="busyness-label">Current Status:</span>
+                                    <span id="busyness-status" class="busyness-badge">Moderate</span>
+                                </div>
+                                <div class="busyness-source" id="busyness-source"></div>
+                                <button id="report-busyness-btn" class="report-busyness-btn">
+                                    <span id="report-icon"></span>
+                                    Report Current Status
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <p class="description" id="info-description"></p>
+
+                    <div class="tags-section" id="info-departments-row">
+                        <div class="tags-label">Departments</div>
+                        <div id="info-departments" class="tags-list"></div>
+                    </div>
+
+                    <div class="amenities-section" id="info-amenities-row">
+                        <div class="tags-label">Amenities</div>
+                        <div id="info-amenities" class="amenities-grid"></div>
+                    </div>
+
+                    <div class="nearby-section">
+                        <div class="tags-label">Nearby Buildings</div>
+                        <div id="nearby-buildings" class="nearby-list"></div>
+                    </div>
+
+                    <!-- Floor Plans Section -->
+                    <div class="floor-plans-section" id="floor-plans-section" style="display: none;">
+                        <div class="tags-label">Floor Plans</div>
+                        <div class="floor-selector">
+                            <select id="floor-select" class="floor-dropdown">
+                                <option value="">Select Floor</option>
+                            </select>
+                        </div>
+                        <div id="floor-details" class="floor-details"></div>
+                    </div>
+
+                    <!-- Comments Section -->
+                    <div class="comments-section">
+                        <div class="tags-label">
+                            Student Tips & Reviews
+                            <span id="comments-count" class="comments-count-badge">0</span>
+                        </div>
+                        <div id="comments-list" class="comments-list"></div>
+                        <button id="add-comment-btn" class="add-comment-btn">
+                            <span id="add-comment-icon"></span>
+                            <span>Add Your Tip</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="panel-actions">
+                    <button id="directions-from-me" class="action-btn primary">
+                        <span id="directions-icon"></span>
+                        <span>Get Directions</span>
+                    </button>
+                    <a id="info-directions" href="#" target="_blank" class="action-btn secondary">
+                        <span id="external-icon"></span>
+                        <span>Google Maps</span>
+                    </a>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Schedule Modal -->
+    <div id="schedule-modal" class="modal hidden">
+        <div class="modal-overlay"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><span id="modal-calendar-icon"></span> My Class Schedule</h3>
+                <button class="modal-close" id="close-schedule-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <!-- Next Class Alert -->
+                <div id="next-class-alert" class="next-class-alert" style="display: none;">
+                    <div class="next-class-info">
+                        <span id="next-class-icon"></span>
+                        <div>
+                            <div class="next-class-label">Next Class</div>
+                            <div id="next-class-name" class="next-class-name">-</div>
+                            <div id="next-class-details" class="next-class-details">-</div>
+                        </div>
+                    </div>
+                    <button id="go-to-next-class" class="go-to-class-btn">Go</button>
+                </div>
+
+                <!-- Add Class Form -->
+                <div class="add-class-form">
+                    <h4>Add a Class</h4>
+                    <div class="form-row">
+                        <input type="text" id="class-name" placeholder="Course Name (e.g., CSE 110)" class="form-input">
+                    </div>
+                    <div class="form-row">
+                        <select id="class-building" class="form-select">
+                            <option value="">Select Building</option>
+                        </select>
+                    </div>
+                    <div class="form-row">
+                        <input type="text" id="class-room" placeholder="Room Number (e.g., 205)" class="form-input">
+                    </div>
+                    <div class="form-row">
+                        <div class="days-selector">
+                            <label><input type="checkbox" value="1" class="day-checkbox"> Mon</label>
+                            <label><input type="checkbox" value="2" class="day-checkbox"> Tue</label>
+                            <label><input type="checkbox" value="3" class="day-checkbox"> Wed</label>
+                            <label><input type="checkbox" value="4" class="day-checkbox"> Thu</label>
+                            <label><input type="checkbox" value="5" class="day-checkbox"> Fri</label>
+                        </div>
+                    </div>
+                    <div class="form-row time-row">
+                        <input type="time" id="class-start-time" class="form-input time-input">
+                        <span>to</span>
+                        <input type="time" id="class-end-time" class="form-input time-input">
+                    </div>
+                    <button id="add-class-btn" class="add-class-submit">Add Class</button>
+                </div>
+
+                <!-- Class List -->
+                <div class="schedule-list">
+                    <h4>My Classes</h4>
+                    <div id="class-list" class="class-list"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Study Spot Finder Modal -->
+    <div id="study-modal" class="modal hidden">
+        <div class="modal-overlay"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><span id="modal-study-icon"></span> Find Study Spot</h3>
+                <button class="modal-close" id="close-study-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="study-filters">
+                    <div class="filter-group">
+                        <label>Noise Level</label>
+                        <div class="filter-options" id="noise-filter">
+                            <button class="filter-chip active" data-value="any">Any</button>
+                            <button class="filter-chip" data-value="silent">Silent</button>
+                            <button class="filter-chip" data-value="quiet">Quiet</button>
+                            <button class="filter-chip" data-value="moderate">Moderate</button>
+                            <button class="filter-chip" data-value="social">Social</button>
+                        </div>
+                    </div>
+                    <div class="filter-group">
+                        <label>Power Outlets</label>
+                        <div class="filter-options" id="outlets-filter">
+                            <button class="filter-chip active" data-value="any">Any</button>
+                            <button class="filter-chip" data-value="many">Many</button>
+                            <button class="filter-chip" data-value="some">Some</button>
+                        </div>
+                    </div>
+                    <div class="filter-group">
+                        <label>Features</label>
+                        <div class="filter-options" id="features-filter">
+                            <button class="filter-chip" data-value="naturalLight">Natural Light</button>
+                            <button class="filter-chip" data-value="reservable">Reservable</button>
+                            <button class="filter-chip" data-value="24hr">Open 24/7</button>
+                        </div>
+                    </div>
+                    <button id="find-study-spots" class="find-spots-btn">Find Study Spots</button>
+                </div>
+                <div class="study-results">
+                    <h4>Recommended Spots</h4>
+                    <div id="study-results-list" class="study-results-list"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Report Busyness Modal -->
+    <div id="busyness-modal" class="modal hidden">
+        <div class="modal-overlay"></div>
+        <div class="modal-content modal-sm">
+            <div class="modal-header">
+                <h3><span id="modal-busyness-icon"></span> Report Busyness</h3>
+                <button class="modal-close" id="close-busyness-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p class="report-prompt">How busy is <strong id="report-building-name">this building</strong> right now?</p>
+                <div class="busyness-options" id="busyness-options">
+                    <button class="busyness-option" data-level="1">
+                        <span class="busyness-dot" style="background: #22c55e;"></span>
+                        <span>Empty</span>
+                    </button>
+                    <button class="busyness-option" data-level="2">
+                        <span class="busyness-dot" style="background: #84cc16;"></span>
+                        <span>Quiet</span>
+                    </button>
+                    <button class="busyness-option" data-level="3">
+                        <span class="busyness-dot" style="background: #eab308;"></span>
+                        <span>Moderate</span>
+                    </button>
+                    <button class="busyness-option" data-level="4">
+                        <span class="busyness-dot" style="background: #f97316;"></span>
+                        <span>Busy</span>
+                    </button>
+                    <button class="busyness-option" data-level="5">
+                        <span class="busyness-dot" style="background: #ef4444;"></span>
+                        <span>Very Busy</span>
+                    </button>
+                </div>
+                <p class="report-note">Your report helps other students find the best spots!</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Comment Modal -->
+    <div id="comment-modal" class="modal hidden">
+        <div class="modal-overlay"></div>
+        <div class="modal-content modal-sm">
+            <div class="modal-header">
+                <h3><span id="modal-comment-icon"></span> Add Your Tip</h3>
+                <button class="modal-close" id="close-comment-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="comment-form">
+                    <div class="form-row">
+                        <input type="text" id="comment-author" placeholder="Your Name (optional)" class="form-input">
+                    </div>
+                    <div class="form-row">
+                        <textarea id="comment-text" placeholder="Share a tip or review..." class="form-textarea" rows="4"></textarea>
+                    </div>
+                    <div class="form-row">
+                        <label>Rating</label>
+                        <div class="star-rating" id="star-rating">
+                            <span class="star" data-value="1">&#9733;</span>
+                            <span class="star" data-value="2">&#9733;</span>
+                            <span class="star" data-value="3">&#9733;</span>
+                            <span class="star" data-value="4">&#9733;</span>
+                            <span class="star" data-value="5">&#9733;</span>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <label>Tags</label>
+                        <div class="tag-selector" id="tag-selector">
+                            <button class="tag-chip" data-tag="study-tip">Study Tip</button>
+                            <button class="tag-chip" data-tag="food-tip">Food Tip</button>
+                            <button class="tag-chip" data-tag="quiet">Quiet Spot</button>
+                            <button class="tag-chip" data-tag="warning">Warning</button>
+                            <button class="tag-chip" data-tag="accessibility">Accessibility</button>
+                        </div>
+                    </div>
+                    <button id="submit-comment" class="submit-comment-btn">Submit</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="icons.js"></script>
+    <script src="buildings.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
