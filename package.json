@@ -1,0 +1,19 @@
+{
+  "name": "asu-campus-map",
+  "version": "1.0.0",
+  "description": "Interactive ASU Campus Map with schedule, study spots, and more",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": ["asu", "campus", "map", "arizona-state-university"],
+  "author": "JustRahman",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.18.2"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

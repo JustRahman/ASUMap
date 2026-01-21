@@ -1442,13 +1442,377 @@ selectBuilding = function(buildingId) {
     document.getElementById('report-busyness-btn').onclick = openBusynessModal;
 };
 
+// ============ TOAST NOTIFICATION SYSTEM ============
+function showToast(title, message, type = 'default', duration = 3000) {
+    const container = document.getElementById('toast-container');
+
+    const toast = document.createElement('div');
+    toast.className = `toast toast-${type}`;
+
+    const iconMap = {
+        success: 'check',
+        warning: 'activity',
+        error: 'x',
+        default: 'star'
+    };
+
+    toast.innerHTML = `
+        <div class="toast-icon">${getIcon(iconMap[type] || 'star', 20)}</div>
+        <div class="toast-content">
+            <div class="toast-title">${title}</div>
+            ${message ? `<div class="toast-message">${message}</div>` : ''}
+        </div>
+        <button class="toast-close">${getIcon('x', 16)}</button>
+    `;
+
+    container.appendChild(toast);
+
+    // Close button
+    toast.querySelector('.toast-close').addEventListener('click', () => {
+        dismissToast(toast);
+    });
+
+    // Auto dismiss
+    setTimeout(() => {
+        dismissToast(toast);
+    }, duration);
+
+    return toast;
+}
+
+function dismissToast(toast) {
+    if (!toast || toast.classList.contains('toast-exit')) return;
+    toast.classList.add('toast-exit');
+    setTimeout(() => {
+        toast.remove();
+    }, 300);
+}
+
+// ============ RIPPLE EFFECT ============
+function createRipple(event) {
+    const element = event.currentTarget;
+
+    // Remove existing ripples
+    const existingRipple = element.querySelector('.ripple');
+    if (existingRipple) existingRipple.remove();
+
+    const rect = element.getBoundingClientRect();
+    const size = Math.max(rect.width, rect.height);
+    const x = event.clientX - rect.left - size / 2;
+    const y = event.clientY - rect.top - size / 2;
+
+    const ripple = document.createElement('span');
+    ripple.className = 'ripple';
+    ripple.style.width = ripple.style.height = `${size}px`;
+    ripple.style.left = `${x}px`;
+    ripple.style.top = `${y}px`;
+
+    element.appendChild(ripple);
+
+    setTimeout(() => ripple.remove(), 600);
+}
+
+function initializeRipples() {
+    const rippleElements = document.querySelectorAll(`
+        .location-btn,
+        .quick-action-btn,
+        .action-btn,
+        .add-class-submit,
+        .find-spots-btn,
+        .submit-comment-btn,
+        .go-to-class-btn,
+        .busyness-option,
+        .filter-chip,
+        .tag-chip
+    `);
+
+    rippleElements.forEach(el => {
+        el.addEventListener('click', createRipple);
+    });
+}
+
+// ============ PANEL & MODAL HELPERS ============
+function showInfoPanel() {
+    document.getElementById('info-panel').classList.remove('hidden');
+}
+
+function hideInfoPanel() {
+    document.getElementById('info-panel').classList.add('hidden');
+}
+
+function showModal(modalId) {
+    document.getElementById(modalId).classList.remove('hidden');
+}
+
+function hideModal(modalId) {
+    document.getElementById(modalId).classList.add('hidden');
+}
+
+// ============ SMOOTH DARK MODE ============
+const originalDarkModeToggle = darkModeToggle.onclick;
+darkModeToggle.addEventListener('click', () => {
+    document.body.classList.add('dark-mode-transitioning');
+    setTimeout(() => {
+        document.body.classList.remove('dark-mode-transitioning');
+    }, 400);
+});
+
+// ============ MARKER BOUNCE ============
+function bounceMarker(buildingId) {
+    const marker = markers[buildingId];
+    if (!marker) return;
+
+    const markerElement = marker.getElement();
+    if (markerElement) {
+        const pin = markerElement.querySelector('.marker-pin');
+        if (pin) {
+            pin.classList.remove('bounce');
+            // Trigger reflow
+            pin.offsetHeight;
+            pin.classList.add('bounce');
+        }
+    }
+}
+
+// ============ ENHANCED FAVORITES WITH TOAST ============
+const originalFavoriteHandler = document.getElementById('favorite-btn').onclick;
+document.getElementById('favorite-btn').onclick = null;
+document.getElementById('favorite-btn').addEventListener('click', () => {
+    if (!activeBuildingId) return;
+
+    const building = buildings.find(b => b.id === activeBuildingId);
+    const idx = favorites.indexOf(activeBuildingId);
+    const btn = document.getElementById('favorite-btn');
+    const icon = document.getElementById('fav-btn-icon');
+
+    if (idx > -1) {
+        favorites.splice(idx, 1);
+        btn.classList.remove('active');
+        icon.innerHTML = getIcon('star', 20);
+        showToast('Removed from Favorites', building?.name, 'default');
+    } else {
+        favorites.push(activeBuildingId);
+        btn.classList.add('active');
+        icon.innerHTML = getIcon('starFilled', 20);
+        showToast('Added to Favorites', building?.name, 'success');
+    }
+
+    localStorage.setItem('asumap_favorites', JSON.stringify(favorites));
+    renderFavorites();
+});
+
+// ============ OVERRIDE MODALS FOR SMOOTH TRANSITIONS ============
+// Schedule modal
+document.getElementById('schedule-btn').onclick = null;
+document.getElementById('schedule-btn').addEventListener('click', () => {
+    showModal('schedule-modal');
+    renderSchedule();
+    updateNextClass();
+});
+document.getElementById('close-schedule-modal').onclick = () => hideModal('schedule-modal');
+document.querySelector('#schedule-modal .modal-overlay').onclick = () => hideModal('schedule-modal');
+
+// Study modal
+document.getElementById('study-finder-btn').onclick = null;
+document.getElementById('study-finder-btn').addEventListener('click', () => {
+    showModal('study-modal');
+    findStudySpots();
+});
+document.getElementById('close-study-modal').onclick = () => hideModal('study-modal');
+document.querySelector('#study-modal .modal-overlay').onclick = () => hideModal('study-modal');
+
+// Comment modal
+document.getElementById('close-comment-modal').onclick = () => hideModal('comment-modal');
+document.querySelector('#comment-modal .modal-overlay').onclick = () => hideModal('comment-modal');
+
+// Busyness modal
+document.getElementById('close-busyness-modal').onclick = () => hideModal('busyness-modal');
+document.querySelector('#busyness-modal .modal-overlay').onclick = () => hideModal('busyness-modal');
+
+// Override openCommentModal
+const originalOpenCommentModal = openCommentModal;
+openCommentModal = function() {
+    showModal('comment-modal');
+    document.getElementById('comment-author').value = '';
+    document.getElementById('comment-text').value = '';
+    document.querySelectorAll('#star-rating .star').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('#tag-selector .tag-chip').forEach(c => c.classList.remove('active'));
+};
+
+// Override openBusynessModal
+const originalOpenBusynessModal = openBusynessModal;
+openBusynessModal = function() {
+    if (!activeBuildingId) return;
+    const building = buildings.find(b => b.id === activeBuildingId);
+    document.getElementById('report-building-name').textContent = building?.name || 'this building';
+    showModal('busyness-modal');
+};
+
+// ============ ENHANCED SUBMIT WITH TOASTS ============
+// Override addClass
+const originalAddClass = addClass;
+addClass = function() {
+    const name = document.getElementById('class-name').value.trim();
+    const buildingId = parseInt(document.getElementById('class-building').value);
+    const room = document.getElementById('class-room').value.trim();
+    const days = Array.from(document.querySelectorAll('.day-checkbox:checked')).map(cb => parseInt(cb.value));
+    const startTime = document.getElementById('class-start-time').value;
+    const endTime = document.getElementById('class-end-time').value;
+
+    if (!name || !buildingId || !startTime || !endTime || days.length === 0) {
+        showToast('Missing Information', 'Please fill in all fields', 'warning');
+        return;
+    }
+
+    const building = buildings.find(b => b.id === buildingId);
+
+    const newClass = {
+        id: Date.now(),
+        name,
+        buildingId,
+        buildingName: building.name,
+        buildingCode: building.code,
+        room,
+        days,
+        startTime,
+        endTime
+    };
+
+    schedule.push(newClass);
+    localStorage.setItem('asumap_schedule', JSON.stringify(schedule));
+
+    // Clear form
+    document.getElementById('class-name').value = '';
+    document.getElementById('class-building').value = '';
+    document.getElementById('class-room').value = '';
+    document.querySelectorAll('.day-checkbox').forEach(cb => cb.checked = false);
+    document.getElementById('class-start-time').value = '';
+    document.getElementById('class-end-time').value = '';
+
+    renderSchedule();
+    updateNextClass();
+
+    showToast('Class Added', `${name} at ${building.code}`, 'success');
+};
+
+// Override submitComment
+const originalSubmitComment = submitComment;
+submitComment = function() {
+    if (!activeBuildingId) return;
+
+    const author = document.getElementById('comment-author').value.trim() || 'Anonymous Sun Devil';
+    const text = document.getElementById('comment-text').value.trim();
+    const rating = document.querySelectorAll('#star-rating .star.active').length || 5;
+    const tags = Array.from(document.querySelectorAll('#tag-selector .tag-chip.active'))
+        .map(c => c.dataset.tag);
+
+    if (!text) {
+        showToast('Missing Comment', 'Please enter your tip', 'warning');
+        return;
+    }
+
+    const newComment = {
+        id: `c${Date.now()}`,
+        author,
+        text,
+        rating,
+        date: new Date().toISOString().split('T')[0],
+        helpful: 0,
+        tags
+    };
+
+    if (!comments[activeBuildingId]) {
+        comments[activeBuildingId] = [];
+    }
+    comments[activeBuildingId].unshift(newComment);
+
+    localStorage.setItem('asumap_comments', JSON.stringify(comments));
+
+    hideModal('comment-modal');
+    renderComments(activeBuildingId);
+
+    showToast('Tip Submitted', 'Thanks for helping other students!', 'success');
+};
+
+// Override submitBusynessReport
+const originalSubmitBusynessReport = submitBusynessReport;
+submitBusynessReport = function(level) {
+    if (!activeBuildingId) return;
+
+    const report = {
+        level,
+        timestamp: Date.now(),
+        reporter: 'student'
+    };
+
+    if (!busynessReports[activeBuildingId]) {
+        busynessReports[activeBuildingId] = [];
+    }
+
+    busynessReports[activeBuildingId].unshift(report);
+
+    if (busynessReports[activeBuildingId].length > 20) {
+        busynessReports[activeBuildingId] = busynessReports[activeBuildingId].slice(0, 20);
+    }
+
+    localStorage.setItem('asumap_busyness', JSON.stringify(busynessReports));
+    updateBusynessDisplay(activeBuildingId);
+
+    const levelLabel = busynessLabels[level]?.label || 'Unknown';
+    showToast('Report Submitted', `Marked as "${levelLabel}"`, 'success');
+};
+
+// ============ ENHANCED SELECT BUILDING WITH ANIMATIONS ============
+const enhancedSelectBuilding = selectBuilding;
+selectBuilding = function(buildingId) {
+    enhancedSelectBuilding(buildingId);
+
+    // Bounce the marker
+    setTimeout(() => bounceMarker(buildingId), 100);
+
+    // Show panel with animation
+    showInfoPanel();
+};
+
+// Override close panel
+document.getElementById('close-panel').onclick = null;
+document.getElementById('close-panel').addEventListener('click', () => {
+    hideInfoPanel();
+
+    if (activeMarker && activeBuildingId) {
+        const building = buildings.find(b => b.id === activeBuildingId);
+        if (building) {
+            activeMarker.setIcon(createMarkerIcon(building.category, false));
+        }
+        activeMarker = null;
+        activeBuildingId = null;
+    }
+
+    document.querySelectorAll('.building-item').forEach(item => {
+        item.classList.remove('active');
+    });
+});
+
 // ============ INITIALIZE NEW FEATURES ============
 initializeNewIcons();
 initializeSchedule();
 initializeStudyFinder();
 initializeComments();
 initializeBusynessReporting();
+initializeRipples();
+
+// Re-initialize ripples when building list updates
+const originalRenderBuildingList = renderBuildingList;
+renderBuildingList = function(buildingsToShow) {
+    originalRenderBuildingList(buildingsToShow);
+
+    // Add ripples to new building items
+    document.querySelectorAll('.building-item').forEach(el => {
+        el.addEventListener('click', createRipple);
+    });
+};
 
 console.log('ASU Map loaded!');
 console.log(`${buildings.length} buildings ready`);
 console.log('Features: Schedule, Study Finder, Floor Plans, Comments');
+console.log('UI: Toasts, Ripples, Smooth Transitions, Marker Bounce');
