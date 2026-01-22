@@ -1812,7 +1812,207 @@ renderBuildingList = function(buildingsToShow) {
     });
 };
 
+// ============ MOBILE NAVIGATION ============
+function initializeMobileNav() {
+    const sidebar = document.getElementById('sidebar');
+    const infoPanel = document.getElementById('info-panel');
+    const mobileNavBtns = document.querySelectorAll('.mobile-nav-btn');
+    const searchInput = document.getElementById('search');
+
+    // Check if mobile
+    const isMobile = () => window.innerWidth <= 900;
+
+    // Mobile view state
+    let currentMobileView = 'map';
+
+    function setMobileView(view) {
+        if (!isMobile()) return;
+
+        currentMobileView = view;
+
+        // Update nav buttons
+        mobileNavBtns.forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.view === view);
+        });
+
+        // Handle views
+        switch(view) {
+            case 'map':
+                sidebar.classList.remove('mobile-visible');
+                break;
+            case 'list':
+                sidebar.classList.add('mobile-visible');
+                // Scroll to building list
+                setTimeout(() => {
+                    const buildingList = document.querySelector('.building-list');
+                    if (buildingList) {
+                        buildingList.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                }, 100);
+                break;
+            case 'search':
+                sidebar.classList.add('mobile-visible');
+                // Focus search input
+                setTimeout(() => {
+                    searchInput.focus();
+                    searchInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }, 100);
+                break;
+        }
+    }
+
+    // Add click handlers to mobile nav buttons
+    mobileNavBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            setMobileView(btn.dataset.view);
+        });
+    });
+
+    // Close sidebar when clicking on a building (on mobile)
+    const originalSelectBuilding = selectBuilding;
+    selectBuilding = function(buildingId) {
+        originalSelectBuilding(buildingId);
+
+        if (isMobile()) {
+            // Switch to map view and close sidebar
+            sidebar.classList.remove('mobile-visible');
+            mobileNavBtns.forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.view === 'map');
+            });
+            currentMobileView = 'map';
+        }
+    };
+
+    // Handle info panel close - ensure mobile nav state is correct
+    const closePanel = document.getElementById('close-panel');
+    const originalCloseHandler = closePanel.onclick;
+    closePanel.addEventListener('click', () => {
+        if (isMobile()) {
+            // Keep on map view
+            mobileNavBtns.forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.view === 'map');
+            });
+        }
+    });
+
+    // Swipe down to close sidebar on mobile
+    let touchStartY = 0;
+    let touchStartTime = 0;
+
+    sidebar.addEventListener('touchstart', (e) => {
+        touchStartY = e.touches[0].clientY;
+        touchStartTime = Date.now();
+    }, { passive: true });
+
+    sidebar.addEventListener('touchmove', (e) => {
+        if (!isMobile()) return;
+
+        const touchY = e.touches[0].clientY;
+        const deltaY = touchY - touchStartY;
+        const deltaTime = Date.now() - touchStartTime;
+
+        // Fast swipe down
+        if (deltaY > 50 && deltaTime < 300) {
+            sidebar.classList.remove('mobile-visible');
+            mobileNavBtns.forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.view === 'map');
+            });
+            currentMobileView = 'map';
+        }
+    }, { passive: true });
+
+    // Handle window resize
+    let wasDesktop = !isMobile();
+    window.addEventListener('resize', () => {
+        const isNowMobile = isMobile();
+
+        if (wasDesktop && isNowMobile) {
+            // Switched to mobile - reset sidebar state
+            sidebar.classList.remove('mobile-visible');
+            mobileNavBtns.forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.view === 'map');
+            });
+        } else if (!wasDesktop && !isNowMobile) {
+            // Switched to desktop - ensure sidebar is visible
+            sidebar.classList.remove('mobile-visible');
+            sidebar.classList.remove('collapsed');
+        }
+
+        wasDesktop = !isNowMobile;
+
+        // Invalidate map size
+        setTimeout(() => map.invalidateSize(), 100);
+    });
+
+    // Initialize on load
+    if (isMobile()) {
+        sidebar.classList.remove('collapsed');
+    }
+}
+
+// ============ MOBILE INFO PANEL SWIPE ============
+function initializeMobileInfoPanelSwipe() {
+    const infoPanel = document.getElementById('info-panel');
+    let touchStartY = 0;
+    let touchStartTime = 0;
+
+    infoPanel.addEventListener('touchstart', (e) => {
+        touchStartY = e.touches[0].clientY;
+        touchStartTime = Date.now();
+    }, { passive: true });
+
+    infoPanel.addEventListener('touchmove', (e) => {
+        if (window.innerWidth > 900) return;
+
+        const touchY = e.touches[0].clientY;
+        const deltaY = touchY - touchStartY;
+        const deltaTime = Date.now() - touchStartTime;
+
+        // Fast swipe down to close
+        if (deltaY > 80 && deltaTime < 400) {
+            hideInfoPanel();
+
+            if (activeMarker && activeBuildingId) {
+                const building = buildings.find(b => b.id === activeBuildingId);
+                if (building) {
+                    activeMarker.setIcon(createMarkerIcon(building.category, false));
+                }
+                activeMarker = null;
+                activeBuildingId = null;
+            }
+
+            document.querySelectorAll('.building-item').forEach(item => {
+                item.classList.remove('active');
+            });
+        }
+    }, { passive: true });
+}
+
+// ============ MOBILE MODAL IMPROVEMENTS ============
+function initializeMobileModals() {
+    // Close modals on overlay click (better for mobile)
+    document.querySelectorAll('.modal-overlay').forEach(overlay => {
+        overlay.addEventListener('click', () => {
+            overlay.closest('.modal').classList.add('hidden');
+        });
+    });
+
+    // Handle back button / escape on mobile
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            document.querySelectorAll('.modal:not(.hidden)').forEach(modal => {
+                modal.classList.add('hidden');
+            });
+        }
+    });
+}
+
+// Initialize mobile features
+initializeMobileNav();
+initializeMobileInfoPanelSwipe();
+initializeMobileModals();
+
 console.log('ASU Map loaded!');
 console.log(`${buildings.length} buildings ready`);
 console.log('Features: Schedule, Study Finder, Floor Plans, Comments');
-console.log('UI: Toasts, Ripples, Smooth Transitions, Marker Bounce');
+console.log('UI: Toasts, Ripples, Smooth Transitions, Marker Bounce, Mobile Nav');

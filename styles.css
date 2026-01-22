@@ -1669,35 +1669,727 @@ body.dark-mode #map {
     border-radius: 3px;
 }
 
-/* Mobile */
+/* ============ MOBILE NAVIGATION BAR ============ */
+.mobile-nav {
+    display: none;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: var(--bg-primary);
+    border-top: 1px solid var(--border);
+    padding: 8px 16px;
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+    z-index: 2000;
+    box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.1);
+}
+
+.mobile-nav-items {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    max-width: 400px;
+    margin: 0 auto;
+}
+
+.mobile-nav-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 16px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--text-tertiary);
+    font-family: inherit;
+    font-size: 0.7rem;
+    font-weight: 600;
+    transition: all 0.2s ease;
+    border-radius: var(--radius-md);
+    min-width: 64px;
+}
+
+.mobile-nav-btn svg {
+    width: 24px;
+    height: 24px;
+}
+
+.mobile-nav-btn.active {
+    color: var(--maroon);
+    background: rgba(140, 29, 64, 0.08);
+}
+
+.mobile-nav-btn:active {
+    transform: scale(0.95);
+}
+
+/* ============ MOBILE STYLES ============ */
 @media (max-width: 900px) {
+    /* Show mobile nav */
+    .mobile-nav {
+        display: block;
+    }
+
     .app {
         flex-direction: column;
+        height: 100vh;
+        height: 100dvh; /* Dynamic viewport height for mobile browsers */
     }
 
+    /* Hide desktop sidebar toggle */
+    .sidebar-toggle {
+        display: none;
+    }
+
+    /* Map takes full screen by default */
+    .map-container {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 60px; /* Space for mobile nav */
+        height: auto;
+        z-index: 1;
+    }
+
+    /* Sidebar as sliding bottom sheet */
     .sidebar {
+        position: fixed;
+        bottom: 60px;
+        left: 0;
+        right: 0;
         width: 100%;
-        max-height: 50vh;
-        order: 2;
+        max-height: 70vh;
+        height: auto;
         border-right: none;
         border-top: 1px solid var(--border);
+        border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+        z-index: 1500;
+        transform: translateY(100%);
+        transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.15);
     }
 
-    .map-container {
-        height: 50vh;
-        order: 1;
+    .sidebar.mobile-visible {
+        transform: translateY(0);
     }
 
-    .info-panel {
-        left: 12px;
-        right: 12px;
-        width: auto;
-        bottom: 12px;
-        max-height: 65vh;
+    .sidebar.collapsed {
+        transform: translateY(100%);
+    }
+
+    /* Sidebar header adjustments */
+    .sidebar-header {
+        padding: 16px 20px;
+        border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    }
+
+    .sidebar-header h1 {
+        font-size: 1.1rem;
+    }
+
+    .subtitle {
+        font-size: 0.75rem;
+    }
+
+    .logo-icon {
+        width: 40px;
+        height: 40px;
+    }
+
+    .logo-icon svg {
+        width: 22px;
+        height: 22px;
+    }
+
+    /* Pull indicator for bottom sheet */
+    .sidebar::before {
+        content: '';
+        position: absolute;
+        top: 8px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 40px;
+        height: 4px;
+        background: var(--border);
+        border-radius: 2px;
+        z-index: 10;
+    }
+
+    .sidebar-header {
+        padding-top: 24px;
+    }
+
+    /* Location button */
+    .location-section {
+        padding: 12px 16px;
+    }
+
+    .location-btn {
+        padding: 14px 20px;
+        font-size: 0.9rem;
+    }
+
+    /* Quick actions */
+    .quick-actions {
+        padding: 0 16px 12px;
+        gap: 8px;
+    }
+
+    .quick-action-btn {
+        padding: 12px 12px;
+        font-size: 0.8rem;
+        min-height: 48px; /* Touch target */
+    }
+
+    .quick-action-btn span:last-child {
+        display: none; /* Hide text on mobile, show only icon */
+    }
+
+    /* Search */
+    .search-container {
+        padding: 12px 16px;
+    }
+
+    #search {
+        padding: 12px 14px 12px 44px;
+        font-size: 16px; /* Prevent iOS zoom */
+    }
+
+    .search-icon svg {
+        width: 18px;
+        height: 18px;
+    }
+
+    /* Filter section */
+    .filter-section {
+        padding: 12px 16px;
+        gap: 10px;
+    }
+
+    .dropdown-trigger {
+        padding: 12px 14px;
+    }
+
+    .dropdown-label {
+        font-size: 0.7rem;
+    }
+
+    .dropdown-value {
+        font-size: 0.85rem;
+    }
+
+    .dropdown-icon {
+        width: 28px;
+        height: 28px;
+    }
+
+    .dropdown-icon svg {
+        width: 16px;
+        height: 16px;
+    }
+
+    /* Favorites */
+    .favorites-section {
+        padding: 0 16px 12px;
+    }
+
+    .favorite-tag {
+        padding: 6px 12px;
+        font-size: 0.8rem;
+    }
+
+    /* Building list */
+    .building-list {
+        padding: 0 16px 16px;
     }
 
     .buildings-container {
-        max-height: 150px;
+        max-height: 200px;
+    }
+
+    .building-item {
+        padding: 12px;
+        gap: 12px;
+    }
+
+    .building-item .item-icon {
+        width: 40px;
+        height: 40px;
+    }
+
+    .building-item .item-icon svg {
+        width: 18px;
+        height: 18px;
+    }
+
+    .item-name {
+        font-size: 0.9rem;
+    }
+
+    .item-meta {
+        font-size: 0.75rem;
+    }
+
+    /* Info Panel - Full width bottom sheet on mobile */
+    .info-panel {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 60px;
+        width: 100%;
+        max-height: 75vh;
+        border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+        z-index: 1600;
+        animation: mobileSlideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes mobileSlideUp {
+        from {
+            opacity: 0;
+            transform: translateY(100%);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Pull indicator for info panel */
+    .info-panel::before {
+        content: '';
+        position: absolute;
+        top: 8px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 40px;
+        height: 4px;
+        background: var(--border);
+        border-radius: 2px;
+        z-index: 10;
+    }
+
+    .panel-header {
+        padding: 20px 16px 0;
+    }
+
+    .panel-content {
+        padding: 16px 20px;
+    }
+
+    .info-panel h2 {
+        font-size: 1.25rem;
+    }
+
+    .building-code {
+        padding: 8px 14px;
+        font-size: 0.9rem;
+    }
+
+    .info-section {
+        padding: 14px;
+        gap: 12px;
+    }
+
+    .info-icon {
+        width: 32px;
+        height: 32px;
+    }
+
+    .info-icon svg {
+        width: 16px;
+        height: 16px;
+    }
+
+    .info-item {
+        font-size: 0.85rem;
+    }
+
+    .description {
+        font-size: 0.85rem;
+        padding: 14px;
+    }
+
+    .tags-list span,
+    .dept-tag {
+        padding: 8px 12px;
+        font-size: 0.75rem;
+    }
+
+    .amenities-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+    }
+
+    .amenity-item {
+        padding: 10px 12px;
+        font-size: 0.75rem;
+    }
+
+    .nearby-item {
+        padding: 12px 14px;
+    }
+
+    .nearby-item .nearby-name {
+        font-size: 0.8rem;
+    }
+
+    .panel-actions {
+        padding: 16px 20px;
+        gap: 10px;
+    }
+
+    .action-btn {
+        padding: 14px 16px;
+        font-size: 0.85rem;
+        min-height: 48px;
+    }
+
+    /* Route bar */
+    .route-bar {
+        top: 12px;
+        left: 12px;
+        right: 12px;
+        transform: none;
+        padding: 12px 16px;
+        gap: 16px;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    .route-info {
+        gap: 16px;
+    }
+
+    .route-stat {
+        font-size: 0.9rem;
+    }
+
+    .route-stat span:first-child {
+        width: 32px;
+        height: 32px;
+    }
+
+    .route-stat svg {
+        width: 18px;
+        height: 18px;
+    }
+
+    .route-clear-btn {
+        padding: 10px 16px;
+        font-size: 0.8rem;
+    }
+
+    /* Toast on mobile */
+    .toast-container {
+        bottom: 80px; /* Above mobile nav */
+        right: 12px;
+        left: 12px;
+    }
+
+    .toast {
+        min-width: auto;
+        max-width: none;
+    }
+
+    /* Modals on mobile */
+    .modal-content {
+        width: 100%;
+        max-width: none;
+        height: 100vh;
+        height: 100dvh;
+        max-height: none;
+        border-radius: 0;
+        margin: 0;
+    }
+
+    .modal-content.modal-sm {
+        max-width: none;
+        height: auto;
+        max-height: 90vh;
+        border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+    }
+
+    .modal-header {
+        padding: 16px 20px;
+    }
+
+    .modal-header h3 {
+        font-size: 1rem;
+    }
+
+    .modal-body {
+        padding: 20px;
+        max-height: calc(100vh - 70px);
+        max-height: calc(100dvh - 70px);
+    }
+
+    /* Schedule modal */
+    .next-class-alert {
+        padding: 14px;
+        flex-direction: column;
+        gap: 12px;
+        text-align: center;
+    }
+
+    .next-class-info {
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .go-to-class-btn {
+        width: 100%;
+    }
+
+    .form-input, .form-select, .form-textarea {
+        padding: 14px 16px;
+        font-size: 16px; /* Prevent iOS zoom */
+    }
+
+    .days-selector {
+        gap: 6px;
+    }
+
+    .days-selector label {
+        padding: 10px 12px;
+        font-size: 0.8rem;
+        flex: 1;
+        justify-content: center;
+    }
+
+    .time-row {
+        flex-wrap: wrap;
+    }
+
+    .time-input {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .class-item {
+        padding: 12px;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .class-item-info {
+        flex: 1 1 100%;
+    }
+
+    .class-item-actions {
+        width: 100%;
+        justify-content: flex-end;
+    }
+
+    /* Study finder modal */
+    .filter-group label {
+        font-size: 0.75rem;
+    }
+
+    .filter-chip {
+        padding: 10px 14px;
+        font-size: 0.8rem;
+    }
+
+    .study-result-item {
+        padding: 12px;
+        gap: 12px;
+    }
+
+    .study-result-icon {
+        width: 42px;
+        height: 42px;
+    }
+
+    .study-result-name {
+        font-size: 0.9rem;
+    }
+
+    /* Comment modal */
+    .star {
+        font-size: 2rem;
+        padding: 4px;
+    }
+
+    .tag-chip {
+        padding: 10px 14px;
+        font-size: 0.8rem;
+    }
+
+    /* Busyness modal */
+    .busyness-option {
+        padding: 14px 18px;
+        min-height: 52px;
+    }
+
+    /* Comments section in info panel */
+    .comments-list {
+        max-height: 200px;
+    }
+
+    .comment-card {
+        padding: 12px;
+    }
+
+    .add-comment-btn {
+        padding: 14px;
+        min-height: 48px;
+    }
+
+    /* Floor plans */
+    .floor-dropdown {
+        padding: 14px 16px;
+        font-size: 16px;
+    }
+
+    .floor-details {
+        padding: 14px;
+    }
+
+    /* Map markers - slightly larger on mobile for touch */
+    .marker-pin {
+        width: 44px;
+        height: 44px;
+    }
+
+    .marker-pin svg {
+        width: 22px;
+        height: 22px;
+    }
+
+    .marker-pin.active {
+        width: 54px;
+        height: 54px;
+    }
+
+    .marker-pin.active svg {
+        width: 26px;
+        height: 26px;
+    }
+
+    /* Leaflet controls */
+    .leaflet-control-zoom {
+        margin-top: 12px !important;
+        margin-right: 12px !important;
+    }
+
+    .leaflet-control-zoom a {
+        width: 36px !important;
+        height: 36px !important;
+        line-height: 36px !important;
+        font-size: 18px !important;
+    }
+}
+
+/* Extra small screens */
+@media (max-width: 380px) {
+    .quick-actions {
+        flex-wrap: wrap;
+    }
+
+    .quick-action-btn {
+        flex: 1 1 calc(50% - 4px);
+    }
+
+    .amenities-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .days-selector label {
+        padding: 8px 10px;
+        font-size: 0.75rem;
+    }
+
+    .filter-chip {
+        padding: 8px 12px;
+        font-size: 0.75rem;
+    }
+}
+
+/* Landscape mobile */
+@media (max-width: 900px) and (orientation: landscape) {
+    .sidebar {
+        max-height: 60vh;
+    }
+
+    .info-panel {
+        max-height: 85vh;
+    }
+
+    .modal-content.modal-sm {
+        max-height: 95vh;
+    }
+}
+
+/* iOS Safe Area Support */
+@supports (padding: max(0px)) {
+    .mobile-nav {
+        padding-bottom: max(8px, env(safe-area-inset-bottom));
+    }
+
+    @media (max-width: 900px) {
+        .map-container {
+            bottom: calc(60px + env(safe-area-inset-bottom));
+        }
+
+        .sidebar {
+            bottom: calc(60px + env(safe-area-inset-bottom));
+        }
+
+        .info-panel {
+            bottom: calc(60px + env(safe-area-inset-bottom));
+        }
+
+        .toast-container {
+            bottom: calc(80px + env(safe-area-inset-bottom));
+        }
+    }
+}
+
+/* Prevent pull-to-refresh on mobile */
+@media (max-width: 900px) {
+    html, body {
+        overscroll-behavior-y: contain;
+    }
+
+    .sidebar-content,
+    .panel-content,
+    .modal-body {
+        overscroll-behavior-y: contain;
+        -webkit-overflow-scrolling: touch;
+    }
+}
+
+/* Hide scrollbar on mobile for cleaner look */
+@media (max-width: 900px) {
+    .buildings-container::-webkit-scrollbar,
+    .panel-content::-webkit-scrollbar {
+        width: 0;
+        display: none;
+    }
+}
+
+/* Active states for touch feedback */
+@media (max-width: 900px) {
+    .mobile-nav-btn:active {
+        background: rgba(140, 29, 64, 0.15);
+    }
+
+    .building-item:active {
+        background: var(--bg-tertiary);
+    }
+
+    .action-btn:active {
+        transform: scale(0.98);
+    }
+
+    .quick-action-btn:active {
+        transform: scale(0.95);
     }
 }
 
